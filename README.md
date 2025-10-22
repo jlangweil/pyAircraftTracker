@@ -1,70 +1,161 @@
-# Getting Started with Create React App
+# Aircraft Tracking System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A real-time aircraft tracking application that monitors and visualizes flight data using ADS-B (Automatic Dependent Surveillance-Broadcast) technology. This system collects flight data from local receivers, stores it in a database, and provides a web-based interface for visualization.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+- **Real-time Aircraft Detection**: Monitors specific aircraft based on their ICAO hex codes
+- **Flight Path Visualization**: Interactive map showing flight paths with different colors for each aircraft
+- **Data Persistence**: Stores flight data in SQLite database for historical analysis
+- **Proximity Alerts**: Calculates and alerts when aircraft are approaching your location
+- **Flight Information Lookup**: Integrates with aviation APIs to get detailed flight information
+- **Web Interface**: React-based frontend with real-time updates
 
-### `npm start`
+## Project Structure
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+```
+.
+├── src/                    # React frontend source
+│   ├── App.js             # Main React component with map visualization
+│   └── ...
+├── public/                 # Public assets and flight data
+│   └── ad2f7b.txt         # Sample flight tracking data
+├── server.js              # Express API server
+├── pfc-tracker.py         # Main tracking script
+├── prox.py                # Proximity detection script
+├── nearest.py             # Find nearest aircraft
+├── importflights.py       # Import flight data from files
+├── flight.py              # Aviation API integration
+├── read_data.py           # Database query utilities
+└── adsb_data.db          # SQLite database (created on first run)
+```
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Prerequisites
 
-### `npm test`
+- Node.js and npm
+- Python 3.x
+- Access to a dump1090 ADS-B receiver (or similar)
+- Aviation Stack API key (for flight details)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Installation
 
-### `npm run build`
+1. Clone the repository:
+```bash
+git clone [repository-url]
+cd [repository-name]
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+2. Install Node.js dependencies:
+```bash
+npm install
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+3. Install Python dependencies:
+```bash
+pip install requests haversine scipy sqlite3 argparse
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+4. Configure your settings:
+   - Update `DUMP1090_URL` in Python scripts with your receiver's address
+   - Add your Aviation Stack API key to `AVIATIONSTACK_API_KEY`
+   - Set your location coordinates in `MY_LOCATION`
 
-### `npm run eject`
+## Configuration
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### Aircraft Monitoring
+Edit the `AIRCRAFT_ID_MAPPING` in `pfc-tracker.py` to track specific aircraft:
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```python
+AIRCRAFT_ID_MAPPING = {
+    "a81018": "N6189Q",
+    "aaf6d1": "N8050J",
+    "ad2f7b": "N949KC",
+    "a1c361": "N21200"
+}
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### Location Settings
+Update your coordinates in the Python scripts:
+```python
+MY_LOCATION = (40.85278, -74.48333)  # Your latitude, longitude
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## Usage
 
-## Learn More
+### Start the Backend Server
+```bash
+node server.js
+```
+The API server will run on port 3001.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Run the Aircraft Tracker
+```bash
+python pfc-tracker.py
+```
+This will continuously monitor for specified aircraft and log their positions.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Start the React Frontend
+```bash
+npm start
+```
+The web interface will be available at http://localhost:3000
 
-### Code Splitting
+### Additional Tools
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+**Find Nearest Aircraft:**
+```bash
+python nearest.py
+```
 
-### Analyzing the Bundle Size
+**Check Proximity Alerts:**
+```bash
+python prox.py
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+**Import Historical Flight Data:**
+```bash
+python importflights.py [filename] [flight-id]
+```
 
-### Making a Progressive Web App
+## API Endpoints
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+- `GET /api/aircraft` - Returns all tracked aircraft data
 
-### Advanced Configuration
+## Database Schema
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+The SQLite database uses the following schema:
 
-### Deployment
+```sql
+CREATE TABLE pfc_data (
+    timestamp TEXT,
+    flight TEXT,
+    latitude REAL,
+    longitude REAL,
+    speed INTEGER,
+    altitude INTEGER,
+    squawk TEXT
+);
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+## Features in Detail
 
-### `npm run build` fails to minify
+### Real-time Tracking
+The system polls the dump1090 receiver every 10 seconds for aircraft data and stores positions for monitored aircraft.
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+### Map Visualization
+- Interactive Leaflet map centered on your location
+- Color-coded flight paths for different aircraft
+- Toggle between showing all flights or today's flights only
+- Click on paths to see flight details
+
+### Proximity Detection
+- Monitors aircraft within 6 miles and below 7000 feet
+- Predicts closest approach distance and time
+- Alerts when aircraft will pass within 1.5 miles
+
+## Environment Variables
+
+For production use, consider setting these as environment variables:
+- `PUSHOVER_TOKEN` - For push notifications (optional)
+- `PUSHOVER_USER_KEY` - For push notifications (optional)
+
